@@ -3,7 +3,7 @@
 // become cards (queued by importance, dropped when they go stale), small things become one-line notes.
 import * as E from './engine.js';
 import { sfx, speak, stopSpeak, readTime, vibrate } from './audio.js';
-import { roadCard, featCard, cityCard, regionCard, nameFact, whereAmI, shieldOf, streetTitle, iconOf, G, kid, CHEER, OOPS } from './content.js';
+import { roadCard, featCard, cityCard, regionCard, nameFact, whereAmI, shieldOf, streetTitle, iconOf, G, kid, CHEER, OOPS, namedOf } from './content.js';
 import { makeChallenge } from './challenges.js';
 import { db, save, levelInfo } from './store.js';
 import { W, nearestPlace } from './world.js';
@@ -333,7 +333,7 @@ function levelUp(li) {          // a celebration that never covers a question or
   setTimeout(() => {
     sfx('levelup'); confetti(3000); vibrate([40, 60, 40, 60, 90]); mood('wow');
     toast(`🏆 <b>${G('עלית', 'עלית', 'עליתם')} רמה!</b> רמה ${li.lvl + 1}: ${esc(li.title)}`, { ms: 8000, cls: 'lvl' });
-    if (!cur) speak(`${G('עלית', 'עלית', 'עליתם')} רמה! רמה ${li.lvl + 1}: ${li.title}.`);
+    if (!cur) speak(`עולים רמה! ${li.title}!`);
     setTimeout(() => mood('idle'), 2600);
   }, 1200);
 }
@@ -349,7 +349,7 @@ function onApproach(u) {
     <button class="btn mint" data-act="spot" data-quiet>ראיתי!</button>`;
   el.hidden = false;
   sfx('ping');
-  if (!cur) speak(`מי רואה ראשון${sign ? ' את השלט' : ''}? ${f.n || 'מנהרה'}!`);
+  if (!cur) speak(`מי רואה ראשון${sign ? ' את השלט' : ''}? ${/[cvn]/.test(f.t) ? namedOf(f) : f.n || 'מנהרה'}!`);
 }
 
 function endSpot() { spot = null; $('#spot').hidden = true; }

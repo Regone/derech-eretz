@@ -92,7 +92,7 @@ export function roadCard(e) {
     return {
       key: ent.id, emoji: '🛣️', shield: { ref: ent.ref, color: sh.color }, title: 'כביש ' + ent.ref, sub: alt,
       badge: isNew ? 'כביש חדש באוסף!' : sh.kind, text, quiz: (cur && cur.q) || shieldQuiz(ent.ref, sh),
-      say: `${intro(isNew)}עלינו על כביש ${ent.ref}${alt ? ', ' + alt : ''}. ${text}`,
+      say: `${intro(isNew)}עלינו על כביש ${ent.ref}${cf && cf.name ? ', ' + cf.name : ''}. ${text}`,   // aloud: only a nickname we checked
       short: `${isNew ? 'כביש חדש: ' : 'שוב על '}כביש ${ent.ref}`,
       src: cur ? 'נכתב לילדים · דרך ארץ' : info.x ? 'מקור: ויקיפדיה' : '', more: hasMore(ent.ref, 'road') ? { kind: 'road', e } : null,
     };
@@ -114,7 +114,7 @@ function shieldQuiz(ref, sh) {
 }
 
 function roadsQuiz(f, kind) {
-  const r = f.r.filter(x => x.length <= 3).slice(0, 2);
+  const r = (f.r || []).filter(x => x.length <= 3).slice(0, 2);
   if (r.length < 2) return null;
   const fake = () => String(Math.max(1, +r[1] + pick([-3, -2, 2, 3, 5, 7])));
   const good = `כביש ${r[0]} וכביש ${r[1]}`;
@@ -131,6 +131,14 @@ function kindQuiz(f) {
 }
 
 /** card for a junction / place / landmark / tunnel / stream */
+/** how a town is called out loud: "העיר חולון", "מושב אחיעזר" */
+export function namedOf(f) {
+  const kind = f.k || TYPE[f.t][1];
+  return f.n.includes(kind) ? f.n : `${kind === 'עיר' ? 'העיר' : kind} ${f.n}`;
+}
+// spoken lines are built as  "<short fixed phrase>: <name>! <fact>"  so each part can be a recording (see voicekey.js)
+const sideSay = (side, d) => (side && side !== 'here' && side !== 'behind' && d > 200 ? SIDE[side] + ': ' : '');
+
 export function featCard(e) {
   const { f, d, side, isNew } = e, cur = curFeat(f), key = `${f.t}:${f.n}`;
   const where = side && side !== 'here' && side !== 'behind' && d > 200 ? `${SIDE[side]}, במרחק ${fmtDist(d)}` : '';
@@ -146,7 +154,7 @@ export function featCard(e) {
       const near = !body && np && !f.n.includes(np.f.n) ? `הוא נמצא ליד ${np.f.n} – כך קל לזכור איפה זה.` : '';
       const text = [roads, body, near].filter(Boolean).join(' ') || `${kind} הוא מקום שבו כבישים נפגשים ובוחרים לאן להמשיך.`;
       return { ...base, emoji: TYPE[f.t][0], badge: isNew ? `${kind} חדש באוסף!` : kind, text, spot: false, look: '',
-        quiz: (cur && cur.q) || roadsQuiz(f, kind), say: `${intro(isNew)}${f.n}. ${text}`, short: f.n };
+        quiz: (cur && cur.q) || roadsQuiz(f, kind), say: `${intro(isNew)}${f.n}! ${text}`, short: f.n };
     }
     case 't': {
       const body = (cur && cur.t) || f.x || '';
@@ -167,17 +175,17 @@ export function featCard(e) {
       const ele = f.k === 'peak' && f.e > 0 && !/מטר/.test(body) ? ` גובהו ${fmtNum(f.e)} מטר.` : '';
       const text = [where ? where + '.' : '', body + ele].filter(Boolean).join(' ') || `${kind}.`;
       return { ...base, emoji, badge: isNew ? `${kind} – חדש באוסף!` : kind, text, quiz: cur && cur.q,
-        say: `${where ? where + ': ' : ''}${f.n}. ${body}${ele}`, short: `${where ? SIDE[side] + ': ' : ''}${f.n}` };
+        say: `${sideSay(side, d)}${f.n}! ${body}${ele}`, short: `${where ? SIDE[side] + ': ' : ''}${f.n}` };
     }
     default: {   // c, v, n
       const kind = f.k || TYPE[f.t][1];
-      const named = f.n.includes(kind) ? f.n : `${kind === 'עיר' ? 'העיר' : kind} ${f.n}`;
+      const named = namedOf(f);
       let body = (cur && cur.t) || f.x || '';
       if (f.p >= 3000 && !/תושבים/.test(body)) body += ` גרים שם בערך ${fmtPop(f.p)} תושבים.`;
       if (f.y && !body.includes(String(f.y))) body += ` ${f.n} נוסד${kind === 'עיר' || kind === 'שכונה' || kind === 'מושבה' ? 'ה' : ''} בשנת ${f.y} – לפני ${new Date().getFullYear() - f.y} שנים.`;
       const text = [where ? where + '.' : '', body.trim()].filter(Boolean).join(' ') || named + '.';
       return { ...base, emoji: iconOf(f), badge: isNew ? `${kind} – חדש באוסף!` : kind, text, quiz: (cur && cur.q) || kindQuiz(f),
-        say: `${where ? where + ': ' : ''}${named}. ${body.trim()}`, short: `${where ? SIDE[side] + ': ' : ''}${named}` };
+        say: `${sideSay(side, d)}${named}! ${body.trim()}`, short: `${where ? SIDE[side] + ': ' : ''}${named}` };
     }
   }
 }
@@ -188,9 +196,9 @@ export function cityCard(e) {
   let text = (cur && cur.t) || (f && f.x) || '';
   if (f && f.p >= 3000 && !/תושבים/.test(text)) text += ` גרים כאן בערך ${fmtPop(f.p)} תושבים.`;
   if (!text) text = `עברנו את הגבול של ${name} – עכשיו אנחנו בתוך ה${kind === 'עיר' ? 'עיר' : 'יישוב'}.`;
-  const hello = pick(['ברוכים הבאים ל', 'נכנסנו ל', 'הגענו ל']);
+  const hello = pick(['ברוכים הבאים ל', 'נכנסנו ל', 'הגענו ל']), helloSay = pick(['ברוכים הבאים!', 'נכנסנו!']);
   return { key: e.id, f, emoji: kind === 'עיר' ? '🏙️' : '🏡', title: name, badge: e.isNew ? `${kind} – חדש באוסף!` : `נכנסנו ל${kind === 'עיר' ? 'עיר' : 'יישוב'}`,
-    text: text.trim(), quiz: (cur && cur.q) || (f ? kindQuiz(f) : null), say: `${hello}${name}! ${text.trim()}`, short: `${hello}${name}`,
+    text: text.trim(), quiz: (cur && cur.q) || (f ? kindQuiz(f) : null), say: `${helloSay} ${f ? namedOf(f) : name}! ${text.trim()}`, short: `${hello}${name}`,
     src: cur ? 'נכתב לילדים · דרך ארץ' : f && f.x ? 'מקור: ויקיפדיה' : '', more: f && hasMore(`${f.t}:${f.n}`, 'feat') ? { kind: 'city', e } : null };
 }
 

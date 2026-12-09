@@ -1,6 +1,6 @@
 // Offline support for the installed web app: everything the app needs is copied to the phone on first visit,
 // so it keeps working on the road with no connection. Bump VERSION whenever the app or its data changes.
-const VERSION = 'derech-eretz-0.3.1-1';
+const VERSION = 'derech-eretz-0.3.2-1';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'css/app.css',
   'js/main.js', 'js/world.js', 'js/engine.js', 'js/store.js', 'js/audio.js', 'js/mapview.js', 'js/presenter.js',
   'js/screens.js', 'js/voicekey.js', 'js/ui.js', 'js/geo.js', 'js/content.js', 'js/challenges.js',

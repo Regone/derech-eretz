@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#ffc400">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="דרך ארץ">
+  <title>דרך ארץ – מגלים את הארץ מהחלון</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/png" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <div id="map" aria-label="מפה"></div>
+
+  <!-- the drive -->
+  <section id="trip" class="layer" hidden>
+    <header class="hud">
+      <button class="hud-road" data-act="where" aria-label="איפה אנחנו?">
+        <span class="shield street" id="hudShield">🧭</span>
+        <span class="hud-txt"><b id="hudTitle">מתניעים…</b><small id="hudSub"></small></span>
+      </button>
+      <button class="hud-stars" data-act="album" aria-label="האלבום שלי">
+        <span class="lvl" id="hudLvl">1</span><b id="hudStars">0</b><i>⭐</i>
+      </button>
+    </header>
+    <div class="strip">
+      <button class="next" id="next" data-act="next" hidden></button>
+      <div class="spot" id="spot" hidden></div>
+      <button class="missions" id="missions" data-act="missions" aria-label="משימות"></button>
+      <div class="tunnel" id="tunnel" hidden></div>
+      <div id="toasts" aria-live="polite"></div>
+    </div>
+    <div class="side">
+      <button id="btnZoom" data-act="zoom" aria-label="תצוגת מפה"><i>🔍</i><small>אוטומטי</small></button>
+      <button id="btnVoice" data-act="voice" aria-label="קול"><i>🔊</i></button>
+      <button id="btnSpeed" data-act="speed" aria-label="מהירות ההדגמה" hidden><i>⏩</i><small>×6</small></button>
+      <button id="btnCenter" data-act="center" aria-label="חזרה לרכב" hidden><i>🎯</i></button>
+    </div>
+    <footer class="dock">
+      <div class="mascot-row">
+        <button class="mascot" id="mascot" data-act="mascot" data-quiet aria-label="דוכי"></button>
+        <div class="bubble" id="bubble" hidden></div>
+      </div>
+      <nav class="bar">
+        <button data-act="challenge"><i>🎲</i><span>אתגר</span></button>
+        <button data-act="where"><i>📍</i><span>איפה אנחנו?</span></button>
+        <button data-act="album"><i>🎒</i><span>האלבום</span></button>
+        <button data-act="end"><i>🏁</i><span>סיום</span></button>
+      </nav>
+    </footer>
+  </section>
+
+  <!-- free look at the map -->
+  <section id="explore" class="layer" hidden>
+    <header class="hud">
+      <button class="round" data-act="explore-back" aria-label="חזרה">→</button>
+      <div class="hud-road"><span class="hud-txt"><b id="exTitle">המפה שלי</b><small>נוגעים במקום – ושומעים עליו</small></span></div>
+    </header>
+    <div class="legend">
+      <span><i class="lg blue"></i>כביש מהיר</span>
+      <span><i class="lg red"></i>כביש ארצי</span>
+      <span><i class="lg green"></i>כביש אזורי</span>
+      <span><i class="lg gold"></i>כאן כבר נסענו</span>
+    </div>
+  </section>
+
+  <section id="card" class="sheet" hidden></section>
+  <main id="screen" class="screen" hidden></main>
+  <div id="modal" class="modal" hidden></div>
+  <canvas id="fx"></canvas>
+
+  <div id="splash" class="splash">
+    <div class="splash-in">
+      <div class="splash-d" id="splashD"></div>
+      <h1>דרך ארץ</h1>
+      <p id="splashMsg">פורשים את מפת הארץ…</p>
+    </div>
+  </div>
+
+  <script src="vendor/leaflet/leaflet.js"></script>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

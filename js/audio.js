@@ -152,9 +152,13 @@ function initPack() {
 /** quietly fetch every recording once, so the service worker keeps it for drives with no reception */
 async function warmPack(ids) {
   if (!('caches' in window) || !navigator.serviceWorker || !navigator.serviceWorker.controller) return;
+  const net = navigator.connection || {};
+  if (net.saveData || net.type === 'cellular') return;     // the whole pack is tens of MB: not on a data-saving or mobile connection
   for (const id of ids) {
     try {
-      if (!(await caches.match('audio/' + id + '.mp3', { ignoreSearch: true }))) await fetch('audio/' + id + '.mp3');
+      if (await caches.match('audio/' + id + '.mp3', { ignoreSearch: true })) continue;
+      await fetch('audio/' + id + '.mp3');
+      await new Promise(r => setTimeout(r, 60));            // stay out of the way of the map and of clips being played
     } catch (e) { return; }                     // offline: try again next time the app opens
   }
 }

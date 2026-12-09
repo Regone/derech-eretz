@@ -75,7 +75,7 @@ function startTrip() {
   enterTrip();
   gotFix = false;
   watchId = navigator.geolocation.watchPosition(onFix, onGpsErr, { enableHighAccuracy: true, maximumAge: 1000, timeout: 20000 });
-  gpsT = setTimeout(() => { if (!gotFix && T.active) bubble('אני עדיין מחפש לוויינים… הכי טוב ליד החלון.', 9000); }, 12000);
+  gpsT = setTimeout(() => { if (!gotFix && T.active) bubble('אני עדיין מחפשת לוויינים… הכי טוב ליד החלון.', 9000); }, 12000);
 }
 
 function onFix(p) {

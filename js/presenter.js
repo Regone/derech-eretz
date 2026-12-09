@@ -214,7 +214,7 @@ export function challenge(manual) {
   if (!T.active || (cur && cur.quizOpen)) return;
   const c = makeChallenge(T);
   if (!c) { if (manual) bubble(`צריך לנסוע עוד קצת – ואז יהיה לי אתגר ${G('בשבילך', 'בשבילך', 'בשבילכם')}!`); return; }
-  const card = { key: 'ch', emoji: c.emoji || '🎲', title: 'אתגר!', badge: 'דוכי שואל', text: '', say: '', short: 'אתגר', quiz: c };
+  const card = { key: 'ch', emoji: c.emoji || '🎲', title: 'אתגר!', badge: 'דוכי שואלת', text: '', say: '', short: 'אתגר', quiz: c };
   enqueue(card, manual ? 96 : 22, { kind: 'challenge', direct: true, sound: 'combo', keep: manual });
 }
 actions.challenge = () => challenge(true);
@@ -250,9 +250,9 @@ function anchors() {
 
 actions.where = () => {
   if (!T.active || (cur && cur.quizOpen)) return;
-  if (!T.pos) { bubble('עוד רגע… אני מחפש אותנו על המפה.'); return; }
+  if (!T.pos) { bubble('עוד רגע… אני מחפשת אותנו על המפה.'); return; }
   const text = whereAmI(T, anchors());
-  enqueue({ key: 'where', emoji: '📍', title: 'איפה אנחנו?', badge: 'דוכי מסביר', text, say: text, short: text }, 96, { sound: 'chirp', noQuiz: true, keep: true, pin: false });
+  enqueue({ key: 'where', emoji: '📍', title: 'איפה אנחנו?', badge: 'דוכי מסבירה', text, say: text, short: text }, 96, { sound: 'chirp', noQuiz: true, keep: true, pin: false });
   if (map) map.peek(9, 10000);
 };
 
@@ -494,5 +494,5 @@ actions.voice = () => {
   save(true);
   if (!db.set.voice) stopSpeak();
   voiceBtn();
-  bubble(db.set.voice ? 'חזרתי לדבר!' : 'ששש… עכשיו אני רק כותב.', 2600);
+  bubble(db.set.voice ? 'חזרתי לדבר!' : 'ששש… עכשיו אני רק כותבת.', 2600);
 };

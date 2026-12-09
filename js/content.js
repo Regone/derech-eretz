@@ -207,7 +207,7 @@ export function regionCard(e) {
 /** "where are we?" – one spoken paragraph that places the car on the map of Israel */
 export function whereAmI(T, anchors) {
   const p = T.pos;
-  if (!p) return 'עוד רגע… אני מחפש אותנו על המפה.';
+  if (!p) return 'עוד רגע… אני מחפשת אותנו על המפה.';
   const parts = [];
   if (T.ent) parts.push(T.ent.kind === 'ref' ? `אנחנו נוסעים על כביש ${T.ent.ref}` : `אנחנו נוסעים ב${streetTitle(T.ent.name)}`);
   else parts.push('אנחנו בדרך');

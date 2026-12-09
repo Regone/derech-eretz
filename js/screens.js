@@ -51,7 +51,7 @@ R.onboard = arg => {
   ob = { form: p.form, avatar: p.avatar, edit: !!db.profile };
   return `${ob.edit ? head('מי נוסע?', 'settings') : ''}<div class="ob">
     ${ob.edit ? '' : `<div class="ob-dukhi">${DUKHI}</div><h1>היי, אני דוכי! 👋</h1>
-    <p class="lead">אני דוכיפת – הציפור הלאומית של ישראל – ואני מכיר כל כביש, מחלף ויישוב בארץ. ניסע יחד, ואספר מה רואים מהחלון.</p>`}
+    <p class="lead">אני דוכיפת – הציפור הלאומית של ישראל – ואני מכירה כל כביש, מחלף ויישוב בארץ. ניסע יחד, ואספר מה רואים מהחלון.</p>`}
     <label class="field"><span>איך קוראים לך?</span><input id="obName" maxlength="14" autocomplete="off" enterkeyhint="done" placeholder="השם שלך" value="${esc(p.name)}"></label>
     <div class="field"><span>מי נוסע איתי?</span><div class="seg">
       ${[['m', '👦 אני בן'], ['f', '👧 אני בת'], ['p', '👨‍👩‍👧‍👦 כמה ילדים']].map(([k, l]) => `<button data-act="ob-form" data-v="${k}" class="${p.form === k ? 'on' : ''}">${l}</button>`).join('')}
@@ -289,7 +289,8 @@ const UA = navigator.userAgent || '';
 const IOS = /iPad|iPhone|iPod/.test(UA) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const ANDROID = /Android/i.test(UA), WINDOWS = /Windows/i.test(UA);
 const nativeTTS = () => (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.TextToSpeech) || null;
-export const voiceMissing = () => speech.native ? !speech.hebrew : (!speech.supported || (speech.known && !speech.hebrew));
+const noDeviceVoice = () => speech.native ? !speech.hebrew : (!speech.supported || (speech.known && !speech.hebrew));
+export const voiceMissing = () => !speech.pack && noDeviceVoice();          // with recordings on board Dukhi talks anyway
 const voiceSteps = () => speech.native || ANDROID
   ? ['פותחים את הגדרות הטלפון ← נגישות ← המרת טקסט לדיבור (או מחפשים "טקסט לדיבור").',
     'בוחרים במנוע "שירותי הדיבור של Google" (בסמסונג ברירת המחדל היא מנוע אחר, בלי עברית).',
@@ -298,11 +299,11 @@ const voiceSteps = () => speech.native || ANDROID
     'אם עדיין שקט: הגדרות ← נגישות ← תוכן מוקרא ← קולות ← עברית, ומורידים קול (למשל "כרמית").', 'חוזרים לכאן ולוחצים "בדיקת קול".']
     : WINDOWS ? ['הגדרות של Windows ← שעה ושפה ← דיבור ← "הוספת קולות".', 'בוחרים עברית ומתקינים (הורדה קצרה).', 'סוגרים ופותחים מחדש את האפליקציה, ולוחצים "בדיקת קול".']
       : ['מוסיפים קול בעברית בהגדרות הדיבור של המכשיר.', 'פותחים מחדש את האפליקציה ולוחצים "בדיקת קול".'];
-const voiceNote = () => voiceMissing() ? 'במכשיר הזה אין כרגע קול בעברית, אז דוכי כותב במקום לדבר.'
+const voiceNote = () => voiceMissing() ? 'במכשיר הזה אין כרגע קול בעברית, אז דוכי כותבת במקום לדבר.'
   : speech.native ? 'הקול מגיע ממנוע הדיבור של המכשיר (עברית).' : speech.known ? 'נמצא קול עברי במכשיר ✔' : 'הקול מגיע ממנוע הדיבור של המכשיר.';
 export function voiceHelp() {
-  modal(`<h3>🔇 דוכי לא מצליח לדבר</h3>
-    <p class="lead">דוכי מדבר בקול העברי של המכשיר – ובמכשיר הזה הוא עוד לא מותקן. עד אז הכול מופיע בכתב. ככה מוסיפים:</p>
+  modal(`<h3>🔇 דוכי לא מצליחה לדבר</h3>
+    <p class="lead">דוכי מדברת בקול העברי של המכשיר – ובמכשיר הזה הוא עוד לא מותקן. עד אז הכול מופיע בכתב. ככה מוסיפים:</p>
     <ol class="steps">${voiceSteps().map(x => `<li>${esc(x)}</li>`).join('')}</ol>
     <div class="row2">${speech.native && nativeTTS() ? '<button class="btn mint" data-act="voice-install">להתקנת קולות</button>' : ''}
       <button class="btn mint" data-act="voice-test">🔊 בדיקת קול</button><button class="btn ghost" data-act="modal-close">סגור</button></div>`);
@@ -327,16 +328,16 @@ R.settings = () => {
   const p = db.profile || {};
   return `${head('הגדרות', E.T.active ? '' : 'home')}
     <div class="group"><h4>קול וצלילים</h4>
-      ${tog('voice', '🗣️ דוכי מדבר', 'מקריא בקול כל מה שמגלים')}
+      ${tog('voice', '🗣️ דוכי מדברת', 'מקריאה בקול כל מה שמגלים')}
       ${tog('sfx', '🔔 צלילים ורטט', '')}
-      ${tog('autoQuiz', '❓ שאלות ואתגרים', 'דוכי שואל שאלות מדי פעם, בעצמו')}
+      ${tog('autoQuiz', '❓ שאלות ואתגרים', 'דוכי שואלת שאלות מדי פעם, בעצמו')}
       <p><button class="chip" data-act="voice-test">🔊 בדיקת קול</button></p>
       <p class="muted">${voiceNote()}${voiceMissing() ? ' <button class="link" data-act="voice-help">איך מוסיפים קול?</button>' : ''}</p></div>
     <div class="group"><h4>מפה</h4>
       ${tog('tiles', '🌐 מפת רחובות מפורטת', 'רק בתקריב גדול. דורש אינטרנט, וטוען אריחי מפה מהשרתים של OpenStreetMap.')}</div>
     <div class="group"><h4>מי נוסע</h4>
       <button class="row" style="box-shadow:none;padding:8px 0" data-act="go" data-to="onboard"><i>${p.avatar || '🚗'}</i><b>${esc(p.name || 'בלי שם')}</b><small>שינוי ←</small></button>
-      <label class="field"><span>🏠 איפה הבית? <small class="muted">(כדי שדוכי יגיד באיזה כיוון הבית)</small></span>
+      <label class="field"><span>🏠 איפה הבית? <small class="muted">(כדי שדוכי תגיד באיזה כיוון הבית)</small></span>
         <input id="homeQ" placeholder="שם של עיר או יישוב" autocomplete="off" value="${esc((p.home && p.home.name) || '')}"></label>
       <div id="homeRes" class="chips" style="margin-top:8px"></div></div>
     <div class="group"><h4>איפוס</h4><button class="chip danger" data-act="reset">🗑️ מחיקת האלבום וכל ההתקדמות</button></div>

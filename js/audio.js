@@ -1,5 +1,6 @@
 // Sound: synthesised effects (no audio files, works offline) + Hebrew speech.
 import { db } from './store.js';
+import { forTTS, planSay } from './voicekey.js';
 
 let ctx = null, master = null;
 
@@ -87,7 +88,7 @@ export function vibrate(p) {
 }
 
 // ---------------------------------------------------------------- speech
-export const speech = { speaking: false, hebrew: false, native: false, supported: false, known: false };
+export const speech = { speaking: false, hebrew: false, native: false, supported: false, known: false, pack: 0 };
 let voice = null, cur = null, live = null;       // `live` keeps the utterance alive: Safari drops its events otherwise
 
 const nativeTTS = () => (window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()
@@ -104,6 +105,7 @@ function pickVoice() {
 }
 
 export function initSpeech() {
+  initPack();
   const N = nativeTTS();
   if (N) {                                     // the Android app: the phone's own speech engine
     speech.native = speech.hebrew = speech.supported = true;
@@ -134,28 +136,60 @@ export function unlock() {
   } catch (e) { /* ignore */ }
 }
 
-function forTTS(t) {
-  return t.replace(/ק״מ|ק"מ/g, 'קילומטר').replace(/קמ״ש|קמ"ש/g, 'קילומטר לשעה').replace(/מ׳/g, 'מטר')
-    .replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}]/gu, '').replace(/[“”„]/g, '"').replace(/\s+/g, ' ').trim();
+// ---- the recorded voice: sound files made ahead of time, so Dukhi talks on every device
+const pack = { ids: new Set() };
+let clipSrc = null;
+
+function initPack() {
+  fetch('audio/index.json', { cache: 'no-cache' }).then(r => (r.ok ? r.json() : null)).then(j => {
+    if (!j || !Array.isArray(j.clips)) return;
+    pack.ids = new Set(j.clips);
+    speech.pack = pack.ids.size;
+    setTimeout(() => warmPack(j.clips), 8000);
+  }).catch(() => { /* no recordings in this build */ });
 }
 
-/** Speak Hebrew text. Resolves true when it was really spoken to the end. */
-export function speak(text, { rate = 1, pitch = 1.12 } = {}) {
-  const wasBusy = !speech.native && 'speechSynthesis' in window && (speechSynthesis.speaking || speechSynthesis.pending);
-  stopSpeak();
-  text = forTTS(text || '');
-  if (!db.set.voice || !text) return Promise.resolve(false);
+/** quietly fetch every recording once, so the service worker keeps it for drives with no reception */
+async function warmPack(ids) {
+  if (!('caches' in window) || !navigator.serviceWorker || !navigator.serviceWorker.controller) return;
+  for (const id of ids) {
+    try {
+      if (!(await caches.match('audio/' + id + '.mp3', { ignoreSearch: true }))) await fetch('audio/' + id + '.mp3');
+    } catch (e) { return; }                     // offline: try again next time the app opens
+  }
+}
+
+function playClip(id, me) {
   return new Promise(res => {
-    const me = { res };
-    const done = ok => { if (cur === me) { cur = null; speech.speaking = false; } res(ok); };
-    cur = me;
+    const c = ac();
+    if (!c) { res(false); return; }
+    fetch('audio/' + id + '.mp3').then(r => (r.ok ? r.arrayBuffer() : Promise.reject()))
+      .then(buf => new Promise((ok, no) => c.decodeAudioData(buf, ok, no)))
+      .then(async audio => {
+        if (c.state !== 'running') await Promise.race([c.resume().catch(() => {}), new Promise(r => setTimeout(r, 700))]);
+        if (cur !== me || c.state !== 'running') { res(false); return; }     // sound is blocked (no tap yet, or a phone call)
+        const src = c.createBufferSource(), g = c.createGain();
+        src.buffer = audio; g.gain.value = 1.5;
+        src.connect(g); g.connect(master);
+        src.onended = () => { if (clipSrc === src) clipSrc = null; res(cur === me); };
+        clipSrc = src;
+        src.start();
+        setTimeout(() => res(cur === me), audio.duration * 1000 + 1500);      // never leave the card waiting for a lost "ended"
+      }).catch(() => res(false));
+  });
+}
+
+const ttsReady = () => (nativeTTS() ? speech.hebrew : 'speechSynthesis' in window && speech.hebrew);
+
+/** the device's own voice says one piece of text; resolves true when it was spoken to the end */
+function tts(text, { rate = 1, pitch = 1.12 }, me, wasBusy) {
+  return new Promise(res => {
     const N = nativeTTS();
     if (N) {
-      speech.speaking = true;
-      N.speak({ text, lang: 'he-IL', rate, pitch, volume: 1.0, category: 'playback' }).then(() => done(true), () => done(false));
+      N.speak({ text, lang: 'he-IL', rate, pitch, volume: 1.0, category: 'playback' }).then(() => res(cur === me), () => res(false));
       return;
     }
-    if (!('speechSynthesis' in window) || !speech.hebrew) { done(false); return; }
+    if (!ttsReady()) { res(false); return; }
     try {
       const u = new SpeechSynthesisUtterance(text);
       u.lang = 'he-IL';
@@ -163,18 +197,42 @@ export function speak(text, { rate = 1, pitch = 1.12 } = {}) {
       u.rate = rate; u.pitch = pitch;
       let started = false;
       u.onstart = () => { started = true; };
-      u.onend = () => done(true);
-      u.onerror = () => done(false);
-      speech.speaking = true;
+      u.onend = () => res(cur === me);
+      u.onerror = () => res(false);
       live = u;
       // right after cancel() some browsers swallow the next sentence, so give them a breath
       setTimeout(() => {
-        if (cur !== me) return;
-        try { speechSynthesis.resume(); speechSynthesis.speak(u); } catch (e) { done(false); }
+        if (cur !== me) { res(false); return; }
+        try { speechSynthesis.resume(); speechSynthesis.speak(u); } catch (e) { res(false); }
       }, wasBusy ? 90 : 0);
-      setTimeout(() => { if (!started) done(false); }, 4000);          // nothing came out: the device has no voice for this
-      setTimeout(() => done(true), 5000 + text.length * 120);           // some engines never fire onend
-    } catch (e) { done(false); }
+      setTimeout(() => { if (!started) res(false); }, 4000);           // nothing came out: the device has no voice for this
+      setTimeout(() => res(cur === me), 5000 + text.length * 120);     // some engines never fire onend
+    } catch (e) { res(false); }
+  });
+}
+
+/** Speak Hebrew text: recorded sentences where they exist, the device's voice for the rest.
+ *  Resolves true when something was really spoken to the end. */
+export function speak(text, opt = {}) {
+  const wasBusy = !speech.native && 'speechSynthesis' in window && (speechSynthesis.speaking || speechSynthesis.pending);
+  stopSpeak();
+  text = forTTS(text || '');
+  if (!db.set.voice || !text) return Promise.resolve(false);
+  const plan = pack.ids.size ? planSay(text, id => pack.ids.has(id)) : [{ text, id: null }];
+  return new Promise(res => {
+    const me = { res };
+    cur = me;
+    speech.speaking = true;
+    (async () => {
+      let said = false, first = true;
+      for (const part of plan) {
+        if (cur !== me) return;                  // stopped: stopSpeak() already answered
+        const ok = part.id ? await playClip(part.id, me) : await tts(part.text, opt, me, first && wasBusy);
+        said = said || ok;
+        first = false;
+      }
+      if (cur === me) { cur = null; speech.speaking = false; res(said); }
+    })();
   });
 }
 
@@ -182,6 +240,7 @@ export function stopSpeak() {
   const c = cur;
   cur = null;
   speech.speaking = false;
+  try { if (clipSrc) { clipSrc.onended = null; clipSrc.stop(); clipSrc = null; } } catch (e) { /* already ended */ }
   try {
     const N = nativeTTS();
     if (N) N.stop().catch(() => {});

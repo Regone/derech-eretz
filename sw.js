@@ -1,6 +1,6 @@
 // Offline support for the installed web app: everything the app needs is copied to the phone on first visit,
 // so it keeps working on the road with no connection. Bump VERSION whenever the app or its data changes.
-const VERSION = 'derech-eretz-0.3.3-1';
+const VERSION = 'derech-eretz-0.3.4-1';
 // Dukhi's recordings live in their own store, which survives app updates: a recording never changes (its file name
 // is made from its sentence), so it is downloaded once. Bump VOICE only if existing recordings were re-recorded.
 const VOICE = 'derech-eretz-voice-1';
